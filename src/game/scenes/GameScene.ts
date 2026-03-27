@@ -152,6 +152,8 @@ export class GameScene extends Phaser.Scene {
   private keyE!: Phaser.Input.Keyboard.Key;
   private keyEsc!: Phaser.Input.Keyboard.Key;
   private prevJump = false;
+  private jumpWasCut = false;
+  private groundedFrames = 0;
 
   // Collectible counts
   private tingCount = 0;
@@ -380,12 +382,14 @@ export class GameScene extends Phaser.Scene {
       ps.coyoteTimer = 0;
       ps.jumpBufferTimer = 0;
       ps.isGliding = false;
+      this.jumpWasCut = false;
       playJump();
     }
 
-    // Variable jump height: if the player releases jump early, cut velocity.
-    if (!input.jump && ps.vy < 0) {
+    // Variable jump height: cut velocity ONCE when player releases jump early.
+    if (!input.jump && ps.vy < 0 && !this.jumpWasCut) {
       ps.vy *= JUMP_CUT_MULTIPLIER;
+      this.jumpWasCut = true;
     }
 
     // ---- Gravity ----
@@ -456,12 +460,19 @@ export class GameScene extends Phaser.Scene {
   // ------------------------------------------------------------------
 
   private currentAnimKey = '';
+  private animLockUntil = 0;
 
-  private playAnim(key: string): void {
+  private playAnim(key: string, lockMs = 0): void {
     if (this.currentAnimKey === key) return;
     if (!this.anims.exists(key)) return;
+    // Don't interrupt locked animations
+    const now = this.time?.now ?? 0;
+    if (now < this.animLockUntil && lockMs === 0) return;
     this.currentAnimKey = key;
     this.player.play(key, true);
+    if (lockMs > 0) {
+      this.animLockUntil = now + lockMs;
+    }
   }
 
   private updatePlayerAnimation(input: InputState): void {
@@ -472,7 +483,7 @@ export class GameScene extends Phaser.Scene {
 
     // Priority-based animation selection
     if (this.fist.active) {
-      this.playAnim('rayman_punch');
+      this.playAnim('rayman_punch', 300); // lock punch for 300ms
       return;
     }
 
@@ -482,11 +493,13 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (!ps.onGround) {
-      if (ps.vy < 0) {
+      // Use a velocity threshold to avoid flicker between jump/fall
+      if (ps.vy < -20) {
         this.playAnim('rayman_jump');
-      } else {
+      } else if (ps.vy > 20) {
         this.playAnim('rayman_fall');
       }
+      // In the dead zone (-20 to 20), keep current animation
       return;
     }
 
