@@ -188,13 +188,15 @@ export class GameScene extends Phaser.Scene {
     this.player = this.add.sprite(sp.x, sp.y, 'rayman', 'stance_00');
     this.player.setOrigin(0.5, 1);
     this.player.setDepth(DEPTH.player);
-    this.player.setScale(1); // GBA sprites are already a good size
+    // GBA sprites are ~60px tall, scale down slightly for 16px tile world
+    this.player.setScale(0.6);
     this.physics.add.existing(this.player);
     const playerBody = this.player.body as Phaser.Physics.Arcade.Body;
-    playerBody.setSize(18, 36);
+    // Collision box sized for scaled sprite (~36x39 display pixels)
+    playerBody.setSize(30, 55);
     playerBody.setOffset(
-      (this.player.width - 18) / 2,
-      this.player.height - 36,
+      (65 - 30) / 2,  // center in 65px sourceSize
+      65 - 55,         // bottom-aligned
     );
     // We drive physics manually; disable gravity on the arcade body.
     playerBody.setAllowGravity(false);
@@ -591,19 +593,20 @@ export class GameScene extends Phaser.Scene {
       }
       sprite.setOrigin(0.5, 1);
       sprite.setDepth(DEPTH.enemies);
+      sprite.setScale(0.55); // Scale down GBA sprites for 16px tile world
 
       this.physics.add.existing(sprite);
       const body = sprite.body as Phaser.Physics.Arcade.Body;
       body.setAllowGravity(false);
       if (def.type === 'crawler') {
-        body.setSize(20, 40);
-        body.setOffset((sprite.width - 20) / 2, sprite.height - 40);
+        body.setSize(30, 45);
+        body.setOffset((sprite.width - 30) / 2, sprite.height - 45);
       } else if (def.type === 'floater') {
-        body.setSize(30, 35);
-        body.setOffset((sprite.width - 30) / 2, sprite.height - 35);
+        body.setSize(30, 40);
+        body.setOffset((sprite.width - 30) / 2, sprite.height - 40);
       } else {
-        body.setSize(20, 40);
-        body.setOffset((sprite.width - 20) / 2, sprite.height - 40);
+        body.setSize(30, 45);
+        body.setOffset((sprite.width - 30) / 2, sprite.height - 45);
       }
 
       const speed = def.type === 'floater' ? FLOATER_SPEED : CRAWLER_SPEED;
@@ -1000,12 +1003,12 @@ export class GameScene extends Phaser.Scene {
     for (const e of this.enemies) {
       if (e.hp <= 0) continue;
       const dist = Phaser.Math.Distance.Between(
-        this.player.x, this.player.y - 14,
-        e.sprite.x, e.sprite.y - 8,
+        this.player.x, this.player.y - 16,
+        e.sprite.x, e.sprite.y - 14,
       );
-      if (dist < 16) {
+      if (dist < 20) {
         // Check if player is stomping (falling on top)
-        if (this.pState.vy > 0 && this.player.y - 28 < e.sprite.y - 12) {
+        if (this.pState.vy > 0 && this.player.y - 24 < e.sprite.y - 18) {
           // Stomp!
           e.hp = 0;
           this.destroyEnemy(e);
