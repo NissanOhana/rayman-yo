@@ -176,48 +176,46 @@ export class BootScene extends Phaser.Scene {
   // ---- Individual tile painters ----
 
   private drawGrassTile(ctx: CanvasRenderingContext2D, ox: number, oy: number, s: number): void {
+    const u = s / 16; // unit scale factor (1 for 16px, 2 for 32px)
     // Bottom portion: dirt
     ctx.fillStyle = '#8B5E3C';
-    ctx.fillRect(ox, oy + 5, s, s - 5);
+    ctx.fillRect(ox, oy + Math.round(5 * u), s, s - Math.round(5 * u));
 
     // Dirt texture pixels
     const dirtColors = ['#7A5230', '#9B6B45', '#6E4828'];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < Math.round(12 * u * u); i++) {
       const px = ox + Math.floor(Math.random() * s);
-      const py = oy + 6 + Math.floor(Math.random() * (s - 7));
+      const py = oy + Math.round(6 * u) + Math.floor(Math.random() * (s - Math.round(7 * u)));
       ctx.fillStyle = dirtColors[i % dirtColors.length];
-      ctx.fillRect(px, py, 1, 1);
+      ctx.fillRect(px, py, Math.ceil(u), Math.ceil(u));
     }
 
-    // Green grass top (rows 0-5)
+    // Green grass top
     ctx.fillStyle = '#4CAF50';
-    ctx.fillRect(ox, oy + 2, s, 3);
+    ctx.fillRect(ox, oy + Math.round(2 * u), s, Math.round(3 * u));
 
     // Darker green top edge
     ctx.fillStyle = '#388E3C';
-    ctx.fillRect(ox, oy + 2, s, 1);
+    ctx.fillRect(ox, oy + Math.round(2 * u), s, Math.ceil(u));
 
     // Bright green highlight
     ctx.fillStyle = '#66BB6A';
-    ctx.fillRect(ox, oy + 3, s, 1);
+    ctx.fillRect(ox, oy + Math.round(3 * u), s, Math.ceil(u));
 
-    // Grass blades (individual pixels sticking up)
+    // Grass blades
     const bladeColor = ['#4CAF50', '#66BB6A', '#388E3C', '#2E7D32'];
-    const bladePositions = [1, 3, 5, 7, 9, 11, 13, 15];
-    for (const bx of bladePositions) {
-      if (bx >= s) continue;
+    for (let bx = 1; bx < s; bx += Math.round(2 * u)) {
       const col = bladeColor[Math.floor(Math.random() * bladeColor.length)];
       ctx.fillStyle = col;
-      ctx.fillRect(ox + bx, oy + 1, 1, 1);
-      // Some taller blades
-      if (bx % 4 === 1) {
-        ctx.fillRect(ox + bx, oy, 1, 1);
+      ctx.fillRect(ox + bx, oy + Math.round(u), Math.ceil(u), Math.ceil(u));
+      if (bx % Math.round(4 * u) < Math.round(2 * u)) {
+        ctx.fillRect(ox + bx, oy, Math.ceil(u), Math.ceil(u));
       }
     }
 
     // Transition line between grass and dirt
     ctx.fillStyle = '#6D4C2A';
-    ctx.fillRect(ox, oy + 5, s, 1);
+    ctx.fillRect(ox, oy + Math.round(5 * u), s, Math.ceil(u));
   }
 
   private drawDirtTile(ctx: CanvasRenderingContext2D, ox: number, oy: number, s: number): void {

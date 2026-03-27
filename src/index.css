@@ -20,6 +20,5 @@ html, body, #root {
 }
 
 #game-container canvas {
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  image-rendering: auto;
 }

@@ -14,8 +14,9 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
   height: NATIVE_HEIGHT,
   backgroundColor: `#${COLORS.sky.toString(16).padStart(6, '0')}`,
   parent: 'game-container',
-  pixelArt: true,
-  roundPixels: true,
+  pixelArt: false,
+  roundPixels: false,
+  antialias: true,
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,

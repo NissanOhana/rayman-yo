@@ -188,15 +188,15 @@ export class GameScene extends Phaser.Scene {
     this.player = this.add.sprite(sp.x, sp.y, 'rayman', 'stance_00');
     this.player.setOrigin(0.5, 1);
     this.player.setDepth(DEPTH.player);
-    // GBA sprites are ~60px tall, scale down slightly for 16px tile world
-    this.player.setScale(0.6);
+    // GBA sprites are ~60px tall, scale up for 32px tile world
+    this.player.setScale(1.1);
     this.physics.add.existing(this.player);
     const playerBody = this.player.body as Phaser.Physics.Arcade.Body;
-    // Collision box sized for scaled sprite (~36x39 display pixels)
-    playerBody.setSize(30, 55);
+    // Collision box for the sprite (sourceSize is 65x65)
+    playerBody.setSize(28, 50);
     playerBody.setOffset(
-      (65 - 30) / 2,  // center in 65px sourceSize
-      65 - 55,         // bottom-aligned
+      (65 - 28) / 2,
+      65 - 50,
     );
     // We drive physics manually; disable gravity on the arcade body.
     playerBody.setAllowGravity(false);
@@ -593,20 +593,20 @@ export class GameScene extends Phaser.Scene {
       }
       sprite.setOrigin(0.5, 1);
       sprite.setDepth(DEPTH.enemies);
-      sprite.setScale(0.55); // Scale down GBA sprites for 16px tile world
+      sprite.setScale(1.0); // GBA sprites at native size for 32px tile world
 
       this.physics.add.existing(sprite);
       const body = sprite.body as Phaser.Physics.Arcade.Body;
       body.setAllowGravity(false);
       if (def.type === 'crawler') {
-        body.setSize(30, 45);
-        body.setOffset((sprite.width - 30) / 2, sprite.height - 45);
+        body.setSize(28, 42);
+        body.setOffset((sprite.width - 28) / 2, sprite.height - 42);
       } else if (def.type === 'floater') {
-        body.setSize(30, 40);
-        body.setOffset((sprite.width - 30) / 2, sprite.height - 40);
+        body.setSize(28, 38);
+        body.setOffset((sprite.width - 28) / 2, sprite.height - 38);
       } else {
-        body.setSize(30, 45);
-        body.setOffset((sprite.width - 30) / 2, sprite.height - 45);
+        body.setSize(28, 42);
+        body.setOffset((sprite.width - 28) / 2, sprite.height - 42);
       }
 
       const speed = def.type === 'floater' ? FLOATER_SPEED : CRAWLER_SPEED;

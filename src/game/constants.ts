@@ -1,7 +1,7 @@
 // ===== DISPLAY =====
-export const NATIVE_WIDTH = 480;
-export const NATIVE_HEIGHT = 270;
-export const TILE_SIZE = 16;
+export const NATIVE_WIDTH = 960;
+export const NATIVE_HEIGHT = 540;
+export const TILE_SIZE = 32;
 
 // ===== PHYSICS =====
 export const GRAVITY = 1400;
