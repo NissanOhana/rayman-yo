@@ -16,9 +16,12 @@ export class BootScene extends Phaser.Scene {
   // ------------------------------------------------------------------
 
   preload(): void {
-    // Nothing to load from disk – everything is generated.
-    // We just draw a quick loading bar for visual polish.
     this.createLoadingBar();
+
+    // Load sprite sheet atlases
+    this.load.atlas('rayman', '/sprites/rayman.png', '/sprites/rayman.json');
+    this.load.atlas('rabbid_dancer', '/sprites/rabbid-dancer.png', '/sprites/rabbid-dancer.json');
+    this.load.atlas('rabbid_flyer', '/sprites/rabbid-flyer.png', '/sprites/rabbid-flyer.json');
   }
 
   // ------------------------------------------------------------------
@@ -36,10 +39,74 @@ export class BootScene extends Phaser.Scene {
     this.generateExitTexture();
     this.generateParticleTexture();
 
+    // Create sprite animations from loaded atlases
+    this.createSpriteAnimations();
+
     // Tiny delay so the loading bar is visible
     this.time.delayedCall(300, () => {
       this.scene.start('MenuScene');
     });
+  }
+
+  // ------------------------------------------------------------------
+  //  Sprite Animations (from atlas frames)
+  // ------------------------------------------------------------------
+
+  private createSpriteAnimations(): void {
+    this.createRaymanAnimations();
+    this.createDancerAnimations();
+    this.createFlyerAnimations();
+  }
+
+  private createAnimFromPrefix(
+    key: string,
+    atlasKey: string,
+    prefix: string,
+    frameRate: number,
+    repeat: number = -1,
+  ): void {
+    const frames = this.anims.generateFrameNames(atlasKey, {
+      prefix: `${prefix}_`,
+      start: 0,
+      end: 99,
+      zeroPad: 2,
+    }).filter(f => this.textures.get(atlasKey).has(f.frame as string));
+
+    if (frames.length === 0) return;
+
+    this.anims.create({ key, frames, frameRate, repeat });
+  }
+
+  private createRaymanAnimations(): void {
+    // Core gameplay animations
+    this.createAnimFromPrefix('rayman_stance', 'rayman', 'stance', 8);
+    this.createAnimFromPrefix('rayman_idle', 'rayman', 'idle', 8);
+    this.createAnimFromPrefix('rayman_idle2', 'rayman', 'idle2', 6);
+    this.createAnimFromPrefix('rayman_run', 'rayman', 'running', 12);
+    this.createAnimFromPrefix('rayman_jump', 'rayman', 'jumping', 10, 0);
+    this.createAnimFromPrefix('rayman_fall', 'rayman', 'falling', 8);
+    this.createAnimFromPrefix('rayman_fly', 'rayman', 'flying', 12);
+    this.createAnimFromPrefix('rayman_punch_charge', 'rayman', 'punch_charge', 10, 0);
+    this.createAnimFromPrefix('rayman_punch', 'rayman', 'punch', 14, 0);
+    this.createAnimFromPrefix('rayman_duck', 'rayman', 'ducking', 8);
+    this.createAnimFromPrefix('rayman_crawl', 'rayman', 'crawling', 10);
+    this.createAnimFromPrefix('rayman_hang', 'rayman', 'hanging', 8);
+    this.createAnimFromPrefix('rayman_climb', 'rayman', 'climbing', 8);
+    this.createAnimFromPrefix('rayman_win', 'rayman', 'you_win', 6, 0);
+    this.createAnimFromPrefix('rayman_death', 'rayman', 'death', 6, 0);
+    this.createAnimFromPrefix('rayman_drown', 'rayman', 'drowning', 8, 0);
+    this.createAnimFromPrefix('rayman_gameover', 'rayman', 'game_over', 8);
+  }
+
+  private createDancerAnimations(): void {
+    this.createAnimFromPrefix('dancer_walk', 'rabbid_dancer', 'walk', 10);
+    this.createAnimFromPrefix('dancer_attack', 'rabbid_dancer', 'attack', 10, 0);
+    this.createAnimFromPrefix('dancer_die', 'rabbid_dancer', 'die', 10, 0);
+  }
+
+  private createFlyerAnimations(): void {
+    this.createAnimFromPrefix('flyer_fly', 'rabbid_flyer', 'fly', 10);
+    this.createAnimFromPrefix('flyer_crash', 'rabbid_flyer', 'crash', 10, 0);
   }
 
   // ------------------------------------------------------------------

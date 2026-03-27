@@ -89,7 +89,7 @@ interface FistState {
 }
 
 interface EnemyEntity {
-  sprite: Phaser.GameObjects.Image;
+  sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image;
   type: EnemySpawn['type'];
   patrol: { x: number; y: number }[];
   patrolIndex: number;
@@ -135,7 +135,7 @@ export class GameScene extends Phaser.Scene {
   private cameraCtrl!: CameraController;
 
   // Player
-  private player!: Phaser.GameObjects.Image;
+  private player!: Phaser.GameObjects.Sprite;
   private pState!: PlayerState;
   private fist!: FistState;
 
@@ -185,15 +185,22 @@ export class GameScene extends Phaser.Scene {
 
     // ---- Player ----
     const sp = this.levelData.playerSpawn;
-    this.player = this.add.image(sp.x, sp.y, 'player');
+    this.player = this.add.sprite(sp.x, sp.y, 'rayman', 'stance_00');
     this.player.setOrigin(0.5, 1);
     this.player.setDepth(DEPTH.player);
+    this.player.setScale(1); // GBA sprites are already a good size
     this.physics.add.existing(this.player);
     const playerBody = this.player.body as Phaser.Physics.Arcade.Body;
-    playerBody.setSize(14, 28);
-    playerBody.setOffset(3, 4);
+    playerBody.setSize(18, 36);
+    playerBody.setOffset(
+      (this.player.width - 18) / 2,
+      this.player.height - 36,
+    );
     // We drive physics manually; disable gravity on the arcade body.
     playerBody.setAllowGravity(false);
+
+    // Start with idle animation
+    this.player.play('rayman_stance');
 
     this.pState = {
       vx: 0,
@@ -269,6 +276,9 @@ export class GameScene extends Phaser.Scene {
 
     // ---- Player physics ----
     this.updatePlayerPhysics(dt, input, time);
+
+    // ---- Player animation ----
+    this.updatePlayerAnimation(input);
 
     // ---- Fist ----
     this.updateFist(dt);
@@ -440,6 +450,53 @@ export class GameScene extends Phaser.Scene {
   }
 
   // ------------------------------------------------------------------
+  //  Player Animation
+  // ------------------------------------------------------------------
+
+  private currentAnimKey = '';
+
+  private playAnim(key: string): void {
+    if (this.currentAnimKey === key) return;
+    if (!this.anims.exists(key)) return;
+    this.currentAnimKey = key;
+    this.player.play(key, true);
+  }
+
+  private updatePlayerAnimation(input: InputState): void {
+    const ps = this.pState;
+
+    // Flip based on facing
+    this.player.setFlipX(!ps.facingRight);
+
+    // Priority-based animation selection
+    if (this.fist.active) {
+      this.playAnim('rayman_punch');
+      return;
+    }
+
+    if (ps.isGliding) {
+      this.playAnim('rayman_fly');
+      return;
+    }
+
+    if (!ps.onGround) {
+      if (ps.vy < 0) {
+        this.playAnim('rayman_jump');
+      } else {
+        this.playAnim('rayman_fall');
+      }
+      return;
+    }
+
+    if (input.left || input.right) {
+      this.playAnim('rayman_run');
+      return;
+    }
+
+    this.playAnim('rayman_stance');
+  }
+
+  // ------------------------------------------------------------------
   //  Fist attack
   // ------------------------------------------------------------------
 
@@ -521,8 +578,17 @@ export class GameScene extends Phaser.Scene {
 
   private spawnEnemies(): void {
     for (const def of this.levelData.enemies) {
-      const textureKey = `enemy_${def.type}`;
-      const sprite = this.add.image(def.x, def.y, textureKey);
+      // Use real sprite atlases for enemies
+      let sprite: Phaser.GameObjects.Sprite;
+      if (def.type === 'crawler' || def.type === 'shooter') {
+        // Use dancing rabbid for ground enemies
+        sprite = this.add.sprite(def.x, def.y, 'rabbid_dancer', 'walk_00');
+        sprite.play('dancer_walk');
+      } else {
+        // Use flying rabbid for floaters
+        sprite = this.add.sprite(def.x, def.y, 'rabbid_flyer', 'fly_00');
+        sprite.play('flyer_fly');
+      }
       sprite.setOrigin(0.5, 1);
       sprite.setDepth(DEPTH.enemies);
 
@@ -530,11 +596,14 @@ export class GameScene extends Phaser.Scene {
       const body = sprite.body as Phaser.Physics.Arcade.Body;
       body.setAllowGravity(false);
       if (def.type === 'crawler') {
-        body.setSize(14, 14);
+        body.setSize(20, 40);
+        body.setOffset((sprite.width - 20) / 2, sprite.height - 40);
       } else if (def.type === 'floater') {
-        body.setSize(14, 14);
+        body.setSize(30, 35);
+        body.setOffset((sprite.width - 30) / 2, sprite.height - 35);
       } else {
-        body.setSize(14, 18);
+        body.setSize(20, 40);
+        body.setOffset((sprite.width - 20) / 2, sprite.height - 40);
       }
 
       const speed = def.type === 'floater' ? FLOATER_SPEED : CRAWLER_SPEED;
@@ -652,16 +721,31 @@ export class GameScene extends Phaser.Scene {
   }
 
   private destroyEnemy(e: EnemyEntity): void {
-    // Death effect: flash and fade
+    // Play death animation if available, then fade
+    const sprite = e.sprite;
+    if (sprite instanceof Phaser.GameObjects.Sprite) {
+      const deathAnim = e.type === 'floater' ? 'flyer_crash' : 'dancer_die';
+      if (this.anims.exists(deathAnim)) {
+        sprite.play(deathAnim);
+        sprite.once('animationcomplete', () => {
+          this.tweens.add({
+            targets: sprite,
+            alpha: 0,
+            duration: 200,
+            onComplete: () => sprite.destroy(),
+          });
+        });
+        return;
+      }
+    }
+    // Fallback: flash and fade
     this.tweens.add({
-      targets: e.sprite,
+      targets: sprite,
       alpha: 0,
       scaleX: 1.5,
       scaleY: 1.5,
       duration: 300,
-      onComplete: () => {
-        e.sprite.destroy();
-      },
+      onComplete: () => sprite.destroy(),
     });
   }
 
@@ -1020,11 +1104,16 @@ export class GameScene extends Phaser.Scene {
     this.pState.isDead = true;
     playDeath();
 
+    // Play death animation
+    if (this.anims.exists('rayman_death')) {
+      this.player.play('rayman_death');
+    }
+
     this.tweens.add({
       targets: this.player,
       y: this.player.y - 40,
       alpha: 0,
-      duration: 600,
+      duration: 800,
       ease: 'Power2',
       onComplete: () => {
         this.lives--;
@@ -1058,6 +1147,11 @@ export class GameScene extends Phaser.Scene {
   private levelComplete(nextLevelId: string): void {
     markLevelComplete(this.levelData.id);
     playLevelComplete();
+
+    // Play win animation
+    if (this.anims.exists('rayman_win')) {
+      this.player.play('rayman_win');
+    }
 
     // Victory flash
     this.cameras.main.flash(500, 255, 255, 255);
