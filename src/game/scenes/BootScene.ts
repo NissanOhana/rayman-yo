@@ -65,15 +65,18 @@ export class BootScene extends Phaser.Scene {
     frameRate: number,
     repeat: number = -1,
   ): void {
-    const frames = this.anims.generateFrameNames(atlasKey, {
-      prefix: `${prefix}_`,
-      start: 0,
-      end: 99,
-      zeroPad: 2,
-    }).filter(f => this.textures.get(atlasKey).has(f.frame as string));
+    // Get all frame names from the atlas texture
+    const texture = this.textures.get(atlasKey);
+    const allFrameNames = texture.getFrameNames();
 
-    if (frames.length === 0) return;
+    // Filter to frames matching the prefix, sorted
+    const matching = allFrameNames
+      .filter(name => name.startsWith(`${prefix}_`))
+      .sort();
 
+    if (matching.length === 0) return;
+
+    const frames = matching.map(name => ({ key: atlasKey, frame: name }));
     this.anims.create({ key, frames, frameRate, repeat });
   }
 
@@ -91,10 +94,9 @@ export class BootScene extends Phaser.Scene {
     this.createAnimFromPrefix('rayman_duck', 'rayman', 'ducking', 8);
     this.createAnimFromPrefix('rayman_crawl', 'rayman', 'crawling', 10);
     this.createAnimFromPrefix('rayman_hang', 'rayman', 'hanging', 8);
-    this.createAnimFromPrefix('rayman_climb', 'rayman', 'climbing', 8);
+    this.createAnimFromPrefix('rayman_hurt', 'rayman', 'hurt', 8, 0);
     this.createAnimFromPrefix('rayman_win', 'rayman', 'you_win', 6, 0);
     this.createAnimFromPrefix('rayman_death', 'rayman', 'death', 6, 0);
-    this.createAnimFromPrefix('rayman_drown', 'rayman', 'drowning', 8, 0);
     this.createAnimFromPrefix('rayman_gameover', 'rayman', 'game_over', 8);
   }
 

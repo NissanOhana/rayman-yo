@@ -188,15 +188,15 @@ export class GameScene extends Phaser.Scene {
     this.player = this.add.sprite(sp.x, sp.y, 'rayman', 'stance_00');
     this.player.setOrigin(0.5, 1);
     this.player.setDepth(DEPTH.player);
-    // GBA sprites are ~60px tall, scale up for 32px tile world
-    this.player.setScale(1.1);
+    // Sprites ~50px tall, scale to ~1.2 tiles height for 32px tiles
+    this.player.setScale(0.9);
     this.physics.add.existing(this.player);
     const playerBody = this.player.body as Phaser.Physics.Arcade.Body;
-    // Collision box for the sprite (sourceSize is 65x65)
-    playerBody.setSize(28, 50);
+    // Collision box (sourceSize is 81x67)
+    playerBody.setSize(32, 54);
     playerBody.setOffset(
-      (65 - 28) / 2,
-      65 - 50,
+      (81 - 32) / 2,
+      67 - 54,
     );
     // We drive physics manually; disable gravity on the arcade body.
     playerBody.setAllowGravity(false);
